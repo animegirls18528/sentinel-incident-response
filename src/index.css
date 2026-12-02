@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Red Hat Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Red Hat Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-obsidian: #0B0E14;
+  --color-obsidian-rail: #0E121A;
+  --color-obsidian-surface: #121721;
+  --color-obsidian-elevated: #171E2C;
+  --color-hairline: #1E2736;
+  --color-hairline-strong: #2D394E;
+  --color-bone: #F0F4F8;
+  --color-steel: #94A3B8;
+  --color-muted-steel: #64748B;
+  --color-cobalt: #38BDF8;
+  --color-sev-critical: #EF4444;
+  --color-sev-high: #F59E0B;
+  --color-sev-medium: #38BDF8;
+  --color-sev-low: #10B981;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    background-color: #0B0E14;
+    color: #F0F4F8;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    caret-color: #38BDF8;
+    text-underline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: rgba(56, 189, 248, 0.28);
+    color: #F0F4F8;
+  }
+
+  :focus-visible {
+    outline: 2px solid #38BDF8;
+    outline-offset: 2px;
+  }
+
+  /* Custom subtle dark scrollbars matching the obsidian shell */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2D394E #0E121A;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: #0E121A;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #253042;
+    border: 2px solid #0E121A;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: #38BDF8;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
