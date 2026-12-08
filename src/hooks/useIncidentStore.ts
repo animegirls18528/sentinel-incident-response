@@ -3,15 +3,17 @@ import { REPO_TODO_SECTIONS } from '../data/irFramework';
 import { SAMPLE_INCIDENTS } from '../data/sampleIncidents';
 import type {
   ArtifactStatus,
+  FileChangeType,
   Incident,
   LifecycleStageId,
   PlaybookCategory,
   RoleAssignment,
   SeverityLevel,
   TimelineEntry,
+  WazuhIncidentCard,
 } from '../types/ir';
 
-const STORAGE_KEY_INCIDENTS = 'sentinel-ir.incidents.v1';
+const STORAGE_KEY_INCIDENTS = 'sentinel-ir.incidents.v2';
 const STORAGE_KEY_TODO = 'sentinel-ir.repo-todo.v2';
 const STORAGE_KEY_GUIDE_CHECKS = 'sentinel-ir.guide-checks.v1';
 
@@ -35,6 +37,16 @@ function safeLoad<T>(key: string, fallback: T): T {
   }
 }
 
+/**
+ * Load incidents and always return a usable, non-empty list. An empty or
+ * corrupted array previously made `selectedIncident` undefined and crashed
+ * the whole app on `selected.detectedAt`.
+ */
+function loadIncidents(): Incident[] {
+  const loaded = safeLoad<Incident[]>(STORAGE_KEY_INCIDENTS, SAMPLE_INCIDENTS);
+  return Array.isArray(loaded) && loaded.length > 0 ? loaded : SAMPLE_INCIDENTS;
+}
+
 export interface CreateIncidentInput {
   title: string;
   summary: string;
@@ -45,16 +57,27 @@ export interface CreateIncidentInput {
   technicalLead: string;
   commsLead: string;
   scribe: string;
+  /* Optional Wazuh capture fields (Week 6 Incident Card). */
+  wazuhRuleId?: string;
+  wazuhRuleName?: string;
+  wazuhOccurredAt?: string;
+  wazuhAgentName?: string;
+  filePath?: string;
+  fileChangeType?: FileChangeType;
+  wazuhAlertDetail?: string;
+  evidence1?: string;
+  evidence2?: string;
+  analysisConclusion?: string;
+  containmentProposal?: string;
+  restorationMethod?: string;
+  verificationMethod?: string;
 }
 
 export function useIncidentStore() {
-  const [incidents, setIncidents] = useState<Incident[]>(() =>
-    safeLoad<Incident[]>(STORAGE_KEY_INCIDENTS, SAMPLE_INCIDENTS)
+  const [incidents, setIncidents] = useState<Incident[]>(() => loadIncidents());
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string>(
+    () => loadIncidents()[0].id
   );
-  const [selectedIncidentId, setSelectedIncidentId] = useState<string>(() => {
-    const loaded = safeLoad<Incident[]>(STORAGE_KEY_INCIDENTS, SAMPLE_INCIDENTS);
-    return loaded[0]?.id ?? SAMPLE_INCIDENTS[0].id;
-  });
   const [repoTodoDone, setRepoTodoDone] = useState<Record<string, boolean>>(() =>
     safeLoad<Record<string, boolean>>(STORAGE_KEY_TODO, buildDefaultTodoMap())
   );
@@ -127,9 +150,11 @@ export function useIncidentStore() {
       const status =
         stage === 'review'
           ? 'Resolved'
-          : stage === 'recovery'
-            ? 'Monitoring'
-            : 'Active';
+          : stage === 'containment' ||
+              stage === 'eradication' ||
+              stage === 'recovery'
+            ? 'Investigating'
+            : 'New';
       const elapsedMin = Math.max(
         1,
         Math.round((Date.now() - new Date(inc.detectedAt).getTime()) / 60000)
@@ -232,9 +257,67 @@ export function useIncidentStore() {
   };
 
   const declareIncident = (input: CreateIncidentInput) => {
-    const nextNum = 42 + Math.max(0, incidents.length - SAMPLE_INCIDENTS.length);
-    const id = `INC-2026-0${nextNum}`;
+    const maxNum = incidents.reduce((max, inc) => {
+      const match = /INC-2026-(\d+)$/.exec(inc.id);
+      return match ? Math.max(max, Number(match[1])) : max;
+    }, 42);
+    const id = `INC-2026-${String(maxNum + 1).padStart(3, '0')}`;
     const now = new Date().toISOString();
+    const occurredAt = input.wazuhOccurredAt?.trim() || now;
+    const hasWazuh = Boolean(
+      input.wazuhRuleId?.trim() ||
+        input.filePath?.trim() ||
+        input.evidence1?.trim() ||
+        input.analysisConclusion?.trim()
+    );
+    const wazuh: WazuhIncidentCard | undefined = hasWazuh
+      ? {
+          isSample: false,
+          sourceNote:
+            "Captured from the author's own Wazuh lab experiment (test file / test agent only).",
+          alert: {
+            occurredAt,
+            ruleId: input.wazuhRuleId?.trim() || 'n/a',
+            ruleName: input.wazuhRuleName?.trim() || 'Wazuh alert',
+            ruleDescription:
+              input.wazuhAlertDetail?.trim() ||
+              input.summary.trim() ||
+              'Alert detail to be completed.',
+            agentName: input.wazuhAgentName?.trim() || 'Unassigned agent',
+            decoder: 'syscheck',
+            location: 'syscheck',
+          },
+          fileChange: {
+            path: input.filePath?.trim() || 'Not captured',
+            changeType: input.fileChangeType ?? 'Other',
+          },
+          evidence: [
+            {
+              id: `ev-${Date.now()}-1`,
+              title: 'Evidence 1 — Wazuh alert',
+              detail:
+                input.evidence1?.trim() ||
+                'Capture the alert row (time, rule, agent) from the Wazuh dashboard.',
+            },
+            {
+              id: `ev-${Date.now()}-2`,
+              title: 'Evidence 2 — Supporting artifact',
+              detail:
+                input.evidence2?.trim() ||
+                'Capture the affected file metadata or a second related event.',
+            },
+          ],
+          analysisConclusion:
+            input.analysisConclusion?.trim() || 'Pending analyst conclusion.',
+          containmentProposal:
+            input.containmentProposal?.trim() ||
+            'Pending containment plan. Simulate only; do not act on production systems.',
+          restorationMethod:
+            input.restorationMethod?.trim() || 'Pending restoration method.',
+          verificationMethod:
+            input.verificationMethod?.trim() || 'Pending verification method.',
+        }
+      : undefined;
     const created: Incident = {
       id,
       title: input.title.trim(),
@@ -244,10 +327,10 @@ export function useIncidentStore() {
       playbook: input.playbook,
       affectedAssets:
         input.affectedAssets.length > 0 ? input.affectedAssets : ['Unassigned Scope'],
-      detectedAt: now,
+      detectedAt: occurredAt,
       mttdMinutes: 4,
       mttrMinutes: null,
-      status: 'Active',
+      status: 'New',
       roles: {
         incidentManager: input.incidentManager.trim() || 'On-Call IM',
         technicalLead: input.technicalLead.trim() || 'On-Call Tech Lead',
@@ -268,6 +351,7 @@ export function useIncidentStore() {
           note: `Incident declared (${input.severity}) under ${input.playbook} playbook.`,
         },
       ],
+      ...(wazuh ? { wazuh } : {}),
     };
 
     setIncidents((prev) => [created, ...prev]);

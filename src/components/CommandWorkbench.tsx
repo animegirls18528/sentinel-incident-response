@@ -6,6 +6,7 @@ import {
   FileSearch,
   MessageSquarePlus,
   Search,
+  ShieldAlert,
   Square,
   Users,
 } from 'lucide-react';
@@ -80,6 +81,188 @@ function formatTimeShort(iso: string): string {
   }
 }
 
+function formatDateTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString([], {
+      dateStyle: 'medium',
+      timeStyle: 'medium',
+    });
+  } catch {
+    return iso;
+  }
+}
+
+function CardField({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <div className="border border-[#1E2736] bg-[#121721] px-3 py-2">
+      <div className="text-[10px] font-semibold uppercase tracking-wide text-[#94A3B8]">
+        {label}
+      </div>
+      <div
+        className={`mt-0.5 break-words text-[13px] text-[#F0F4F8] ${
+          mono ? 'font-mono' : ''
+        }`}
+      >
+        {value || '—'}
+      </div>
+    </div>
+  );
+}
+
+function WazuhIncidentCardPanel({ incident }: { incident: Incident }) {
+  const card = incident.wazuh;
+  if (!card) {
+    return (
+      <div className="border border-[#1E2736] bg-[#121721] px-4 py-6 text-center">
+        <p className="text-sm font-medium text-[#F0F4F8]">
+          No Wazuh alert linked to {incident.id}
+        </p>
+        <p className="mt-1 text-xs text-[#94A3B8]">
+          Use <span className="text-[#38BDF8]">Declare Incident</span> and fill
+          the Wazuh alert section, or select INC-2026-042 to see the real
+          Week 6 Incident Card.
+        </p>
+      </div>
+    );
+  }
+
+  const { alert, fileChange } = card;
+  return (
+    <div className="space-y-4">
+      {card.isSample && (
+        <div className="border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+          <strong>SAMPLE STRUCTURE.</strong> {card.sourceNote}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <CardField label="Incident ID" value={incident.id} mono />
+        <CardField label="Status" value={incident.status} />
+        <CardField label="Wazuh rule ID" value={alert.ruleId} mono />
+        <CardField label="Alert name" value={alert.ruleName} />
+        <CardField label="Agent / machine" value={alert.agentName} mono />
+        <CardField label="Occurred at" value={formatDateTime(alert.occurredAt)} />
+        <CardField
+          label="Severity"
+          value={`${incident.severity} · ${incident.playbook}`}
+        />
+        <CardField
+          label="Decoder / source"
+          value={[alert.decoder, alert.location].filter(Boolean).join(' · ')}
+        />
+      </div>
+
+      <div>
+        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#94A3B8]">
+          Affected file / path
+        </h4>
+        <div className="border border-[#1E2736] bg-[#121721] px-3 py-2">
+          <div className="break-all font-mono text-[13px] text-[#F0F4F8]">
+            {fileChange.path}
+          </div>
+          <div className="mt-1 text-[11px] text-[#94A3B8]">
+            Change type:{' '}
+            <span className="font-semibold text-[#38BDF8]">
+              {fileChange.changeType}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#94A3B8]">
+          Alert detail
+        </h4>
+        <p className="border border-[#1E2736] bg-[#121721] px-3 py-2 text-[13px] leading-relaxed text-[#F0F4F8]">
+          {alert.ruleDescription}
+        </p>
+        {alert.rawLog && (
+          <pre className="mt-2 overflow-x-auto border border-[#1E2736] bg-[#0B0E14] p-3 font-mono text-[11px] leading-relaxed text-[#CBD5E1]">
+            {alert.rawLog}
+          </pre>
+        )}
+      </div>
+
+      <div>
+        <h4 className="mb-1.5 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-[#94A3B8]">
+          <span>Evidence ({card.evidence.length})</span>
+          <span className="text-[10px] font-normal normal-case text-[#64748B]">
+            minimum 2 required
+          </span>
+        </h4>
+        <ol className="space-y-2">
+          {card.evidence.map((item, index) => (
+            <li
+              key={item.id}
+              className="border border-[#1E2736] bg-[#121721] px-3 py-2"
+            >
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 font-mono text-[11px] text-[#38BDF8]">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-semibold text-[#F0F4F8]">
+                    {item.title}
+                  </div>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#CBD5E1]">
+                    {item.detail}
+                  </p>
+                  {item.reference && (
+                    <p className="mt-1 font-mono text-[10px] text-[#64748B]">
+                      {item.reference}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div>
+        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#94A3B8]">
+          Analysis conclusion
+        </h4>
+        <p className="border-l-2 border-[#38BDF8] bg-[#121721] px-3 py-2 text-[13px] leading-relaxed text-[#F0F4F8]">
+          {card.analysisConclusion}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3">
+        {[
+          { label: 'Containment proposal', value: card.containmentProposal },
+          { label: 'Restoration method', value: card.restorationMethod },
+          { label: 'Verification method', value: card.verificationMethod },
+        ].map((block) => (
+          <div
+            key={block.label}
+            className="border border-[#1E2736] bg-[#121721] px-3 py-2"
+          >
+            <div className="text-[10px] font-semibold uppercase tracking-wide text-[#94A3B8]">
+              {block.label}
+            </div>
+            <p className="mt-1 text-[13px] leading-relaxed text-[#F0F4F8]">
+              {block.value}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <p className="text-[10px] leading-relaxed text-[#64748B]">
+        Source: {card.sourceNote}
+      </p>
+    </div>
+  );
+}
+
 export function CommandWorkbench({
   incidents,
   selectedIncident,
@@ -95,7 +278,9 @@ export function CommandWorkbench({
 }: CommandWorkbenchProps) {
   const [severityFilter, setSeverityFilter] = useState<'ALL' | SeverityLevel>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [detailTab, setDetailTab] = useState<'triage' | 'artifacts' | 'scribe'>('triage');
+  const [detailTab, setDetailTab] = useState<
+    'card' | 'triage' | 'artifacts' | 'scribe'
+  >('card');
   const [scribeNote, setScribeNote] = useState('');
   const [scribeKind, setScribeKind] = useState<TimelineEntry['kind']>('action');
   const [editingRoles, setEditingRoles] = useState(false);
@@ -429,7 +614,19 @@ export function CommandWorkbench({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 border-b border-[#1E2736]">
+          <div className="grid grid-cols-4 border-b border-[#1E2736]">
+            <button
+              type="button"
+              onClick={() => setDetailTab('card')}
+              className={`flex min-w-0 items-center justify-center gap-1.5 border-b-2 px-2 py-3 text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
+                detailTab === 'card'
+                  ? 'border-[#38BDF8] bg-[#121721] text-[#F0F4F8]'
+                  : 'border-transparent text-[#94A3B8] hover:text-[#F0F4F8]'
+              }`}
+            >
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Wazuh Card</span>
+            </button>
             <button
               type="button"
               onClick={() => setDetailTab('triage')}
@@ -473,6 +670,10 @@ export function CommandWorkbench({
           </div>
 
           <div className="flex-1 p-4 sm:p-5">
+            {detailTab === 'card' && (
+              <WazuhIncidentCardPanel incident={selectedIncident} />
+            )}
+
             {detailTab === 'triage' && (
               <div className="space-y-5">
                 {/* Active Stage Playbook Steps */}

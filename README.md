@@ -2,7 +2,7 @@
 
 ![SENTINEL IR command queue](img/sentinel-ir-dashboard.png)
 
-<p align="center"><em>Command Queue view — all incidents, assets and metrics shown are simulated demo data.</em></p>
+<p align="center"><em>Command Queue view — INC-2026-042 is populated from a real local Wazuh alert; the other incidents, assets and metrics are simulated demo data.</em></p>
 
 An interactive, client-side SOC incident-response workbench. Triage active
 incidents, advance them through a six-stage lifecycle, execute incident-type
@@ -13,6 +13,10 @@ communications — all in one operational surface.
 
 - **Command queue** — filter by severity, track MTTD / MTTR / recurrence, and
   switch the focused incident.
+- **Wazuh Incident Card** — a per-incident card that records the alert time,
+  Wazuh rule ID and name, agent/machine, affected file and change type, at
+  least two evidence items, an analysis conclusion, and the
+  containment/restoration/verification plan.
 - **Six-stage lifecycle** — Preparation → Detection & Analysis → Containment →
   Eradication → Recovery → Post-Incident Review.
 - **Five incident playbooks** — Malware Infection, Phishing Attack, Data Breach,
@@ -38,6 +42,44 @@ npm run preview  # preview the production build
 ```
 
 Node 18+ recommended (tested with Node 26).
+
+## Week 6 — Wazuh Alert → Incident Card
+
+![Wazuh Incident Card tab](img/wazuh-incident-card.png)
+
+<p align="center"><em>Wazuh Card tab — populated from a real Wazuh 4.9.2 alert (agent 001 "anime", rule 550, 2026-12-08).</em></p>
+
+The Command Queue has a **Wazuh Card** tab. It shows the structured
+alert-to-incident fields required by the Week 6 assignment:
+
+- incident ID and status (`New` / `Investigating` / `Resolved`)
+- severity and agent/machine
+- occurred time, Wazuh rule ID, rule name and alert detail
+- affected file/path and change type
+- at least two evidence items and the analyst's conclusion
+- containment proposal, restoration method and verification method
+
+`INC-2026-042` is populated from a **real alert captured on 2026-12-08** from
+the local Wazuh 4.9.2 manager and agent 001 `anime`: rule 550 (integrity
+checksum changed) on a lab test file, followed by rule 553 (file deleted) during
+cleanup. The raw alert lines and agent status are stored in
+[`evidence/`](./evidence/README.md). The card is closed as an authorized lab
+change.
+
+![Wazuh File Integrity Monitoring events for agent anime](img/wazuh-alert.png)
+
+<p align="center"><em>Wazuh dashboard → File Integrity Monitoring → Events: rule 550 (modified) and rule 553 (deleted) for agent anime on the lab test file.</em></p>
+
+To add another card from a different alert, use **Declare Incident → Wazuh
+alert details**, fill the fields from your own Wazuh experiment, then screenshot
+the **Wazuh Card** tab.
+
+Step-by-step instructions, the real-data table and the submission checklist
+are in [`docs/wazuh-incident-card.md`](./docs/wazuh-incident-card.md).
+
+> Test only authorized files and agents. Containment/restoration in this demo
+> are plans or simulations — never act on real accounts, networks or system
+> files.
 
 ## Where the data and the name come from
 
@@ -68,7 +110,9 @@ The following were authored for this demo and are **not** upstream material:
   their names as planned work)
 - response/SLA targets, labelled **Illustrative** or **Demo target** in the UI
 - communication-template bodies (upstream provides only the three names)
-- all sample incidents, assets, timelines and KPI values (synthetic)
+- synthetic sample incidents, assets, timelines and KPI values — except
+  `INC-2026-042`, which is populated from a real local Wazuh alert
+  (raw evidence in `evidence/`)
 - per-artifact descriptions and command hints
 - the entire UI, state model and build setup
 
@@ -89,6 +133,8 @@ src/
   data/         framework data, playbooks, artifacts, sample incidents
   hooks/        localStorage-backed incident store
   types/        shared TypeScript types
+docs/           Week 6 Wazuh Incident Card notes and submission checklist
+evidence/       raw Wazuh alert JSON and agent status exports
 img/            README screenshots
 SOURCES.md      provenance map and license caveat
 ```

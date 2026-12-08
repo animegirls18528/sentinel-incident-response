@@ -20,7 +20,7 @@ Provide a unified SOC Command & Playbook Workbench adapted from the `Shreenkhala
 
 ## Positioning
 
-Combines simulated SOC incident command telemetry with the DFIR artifact checklists, 6-stage response workflow, role ownership, and communication template names adapted from `Shreenkhala/Incident-Response` inside one cohesive operational workbench—turning static markdown runbooks into an actionable, stateful response surface. Detailed playbook actions, response targets, template bodies and all incident data are authored for this demo, not copied from upstream.
+Combines simulated SOC incident command telemetry with the DFIR artifact checklists, 6-stage response workflow, role ownership, and communication template names adapted from `Shreenkhala/Incident-Response` inside one cohesive operational workbench—turning static markdown runbooks into an actionable, stateful response surface. Detailed playbook actions, response targets, template bodies and incident data are authored for this demo (except `INC-2026-042`, populated from a real local Wazuh alert), not copied from upstream.
 
 ## Operating Context
 
@@ -53,7 +53,7 @@ Content authored for this demo (not upstream):
 - Step-by-step actions for the five incident-type playbooks; upstream only lists their names as planned work.
 - Response/SLA targets (labeled "Illustrative" in the UI).
 - Communication template bodies; upstream provides only the three template names.
-- All sample incidents, asset names, timelines, simulated metrics and dashboard state.
+- Synthetic sample incidents, asset names, timelines, simulated metrics and dashboard state — except `INC-2026-042`, which is populated from a real local Wazuh alert (raw evidence in `evidence/`).
 - Per-artifact descriptions and command hints; upstream lists bare artifact names only.
 
 Synthetic demonstration data (active sample incidents, telemetry metrics, timeline entries) is labeled as simulated/demo SOC data in the UI.

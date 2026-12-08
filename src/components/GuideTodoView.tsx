@@ -62,7 +62,7 @@ const PROVENANCE = [
     tone: 'text-amber-400',
     items: [
       'Step-by-step actions for the five incident-type playbooks',
-      'Sample incidents, assets, metrics and timeline entries',
+      'Synthetic incidents (except INC-2026-042, captured from a real Wazuh alert), assets, metrics and timeline entries',
       'Communication template bodies',
       'Dashboard, state persistence and all UI code',
     ],

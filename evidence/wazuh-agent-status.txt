@@ -1,0 +1,14 @@
+Source: local Wazuh 4.9.2 manager container (single-node-wazuh.manager-1)
+Command: /var/ossec/bin/agent_control -l
+Captured: 2026-12-08
+
+
+Wazuh agent_control. List of available agents:
+   ID: 000, Name: wazuh.manager (server), IP: 127.0.0.1, Active/Local
+   ID: 001, Name: anime, IP: any, Active
+   ID: 002, Name: 0016, IP: any, Disconnected
+   ID: 003, Name: Agent-Fang, IP: any, Disconnected
+   ID: 004, Name: 003, IP: any, Disconnected
+
+List of agentless devices:
+
